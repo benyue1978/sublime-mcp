@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import Any, Callable, Dict, Optional
 from urllib.parse import quote
 
-from .bridge_core import list_unsaved_buffers, read_unsaved_buffer
+from .bridge_core import close_unsaved_buffer, list_unsaved_buffers, read_unsaved_buffer
 
 class BridgeUnavailableError(RuntimeError):
     """Raised when the local Sublime bridge cannot be reached."""
@@ -31,10 +31,20 @@ class SublimeBridgeHttpClient:
         payload = await self._request("/buffers/{buffer_id}".format(buffer_id=quote(str(buffer_id), safe="")))
         return payload["buffer"]
 
-    async def _request(self, path: str) -> dict[str, Any]:
+    async def close_buffer(self, buffer_id: str) -> dict[str, Any]:
+        payload = await self._request(
+            "/buffers/{buffer_id}".format(buffer_id=quote(str(buffer_id), safe="")),
+            method="DELETE",
+        )
+        return payload["buffer"]
+
+    async def _request(self, path: str, *, method: str = "GET") -> dict[str, Any]:
         try:
             async with self._client_factory() as client:
-                response = await client.get(f"{self._base_url}{path}")
+                if method == "DELETE":
+                    response = await client.delete(f"{self._base_url}{path}")
+                else:
+                    response = await client.get(f"{self._base_url}{path}")
         except Exception as error:  # pragma: no cover - exercised via tests with fake client
             raise BridgeUnavailableError(f"Sublime bridge unavailable: {error}") from error
 
@@ -70,6 +80,10 @@ class SublimeMcpService:
         buffer_payload = await self._bridge_client.read_buffer(buffer_id)
         return {"buffer": buffer_payload}
 
+    async def close_buffer(self, buffer_id: str) -> dict[str, Any]:
+        buffer_payload = await self._bridge_client.close_buffer(buffer_id)
+        return {"buffer": buffer_payload}
+
 
 class InProcessSublimeBridgeClient:
     def __init__(self, windows_provider: Callable[[], Any]) -> None:
@@ -80,3 +94,6 @@ class InProcessSublimeBridgeClient:
 
     async def read_buffer(self, buffer_id: str) -> dict[str, Any]:
         return read_unsaved_buffer(self._windows_provider(), buffer_id)
+
+    async def close_buffer(self, buffer_id: str) -> dict[str, Any]:
+        return close_unsaved_buffer(self._windows_provider(), buffer_id)

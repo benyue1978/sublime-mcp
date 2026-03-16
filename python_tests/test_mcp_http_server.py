@@ -34,6 +34,18 @@ class FakeService:
             }
         }
 
+    async def close_buffer(self, buffer_id):
+        if buffer_id == "404":
+            raise KeyError("Buffer 404 not found")
+        return {
+            "buffer": {
+                "buffer_id": buffer_id,
+                "title": "Scratch 1",
+                "window_id": 2,
+                "closed": True,
+            }
+        }
+
 
 @pytest.mark.asyncio
 async def test_initialize_request_returns_server_capabilities():
@@ -57,7 +69,7 @@ async def test_initialize_request_returns_server_capabilities():
 
 
 @pytest.mark.asyncio
-async def test_tools_list_returns_two_read_only_tools():
+async def test_tools_list_returns_close_tool_alongside_read_tools():
     server = McpJsonRpcServer(FakeService())
 
     response = await server.handle_json_rpc(
@@ -67,6 +79,7 @@ async def test_tools_list_returns_two_read_only_tools():
     assert [tool["name"] for tool in response["result"]["tools"]] == [
         "list_open_buffers",
         "read_buffer",
+        "close_buffer",
     ]
 
 
@@ -101,6 +114,22 @@ async def test_tools_call_returns_tool_error_payload():
 
     assert response["result"]["isError"] is True
     assert "Buffer 404 not found" in response["result"]["content"][0]["text"]
+
+
+@pytest.mark.asyncio
+async def test_tools_call_returns_structured_content_for_close():
+    server = McpJsonRpcServer(FakeService())
+
+    response = await server.handle_json_rpc(
+        {
+            "jsonrpc": "2.0",
+            "id": 5,
+            "method": "tools/call",
+            "params": {"name": "close_buffer", "arguments": {"buffer_id": "101"}},
+        }
+    )
+
+    assert response["result"]["structuredContent"]["buffer"]["closed"] is True
 
 
 @pytest.mark.asyncio

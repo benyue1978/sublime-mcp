@@ -37,6 +37,12 @@ class FakeAsyncClient:
             raise self.error
         return self.responses[url]
 
+    async def delete(self, url):
+        self.calls.append(("DELETE", url))
+        if self.error is not None:
+            raise self.error
+        return self.responses[url]
+
 
 @pytest.mark.asyncio
 async def test_bridge_client_lists_buffers():
@@ -142,6 +148,35 @@ async def test_bridge_client_maps_transport_failures_to_bridge_unavailable():
 
 
 @pytest.mark.asyncio
+async def test_bridge_client_closes_single_buffer():
+    fake_client = FakeAsyncClient(
+        responses={
+            "http://127.0.0.1:6123/buffers/101": FakeResponse(
+                200,
+                {
+                    "buffer": {
+                        "buffer_id": "101",
+                        "title": "Scratch 1",
+                        "window_id": 2,
+                        "closed": True,
+                    }
+                },
+            )
+        }
+    )
+
+    client = SublimeBridgeHttpClient(
+        "http://127.0.0.1:6123",
+        http_client_factory=lambda: fake_client,
+    )
+
+    result = await client.close_buffer("101")
+
+    assert result["closed"] is True
+    assert fake_client.calls == [("DELETE", "http://127.0.0.1:6123/buffers/101")]
+
+
+@pytest.mark.asyncio
 async def test_mcp_service_formats_list_result():
     class FakeBridge:
         async def list_buffers(self):
@@ -188,3 +223,28 @@ async def test_mcp_service_formats_read_result():
     result = await service.read_buffer("101")
 
     assert result["buffer"]["text"] == "Hello"
+
+
+@pytest.mark.asyncio
+async def test_mcp_service_formats_close_result():
+    class FakeBridge:
+        async def list_buffers(self):
+            raise AssertionError("Unexpected call")
+
+        async def read_buffer(self, buffer_id):
+            raise AssertionError(f"Unexpected call: {buffer_id}")
+
+        async def close_buffer(self, buffer_id):
+            assert buffer_id == "101"
+            return {
+                "buffer_id": "101",
+                "title": "Scratch 1",
+                "window_id": 2,
+                "closed": True,
+            }
+
+    service = SublimeMcpService(FakeBridge())
+
+    result = await service.close_buffer("101")
+
+    assert result["buffer"]["closed"] is True

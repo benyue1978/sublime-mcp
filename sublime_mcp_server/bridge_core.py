@@ -44,6 +44,28 @@ def read_unsaved_buffer(windows: Iterable[Any], buffer_id: str) -> Dict[str, Any
     raise KeyError(f"Buffer {buffer_id} not found")
 
 
+def close_unsaved_buffer(windows: Iterable[Any], buffer_id: str) -> Dict[str, Any]:
+    for window in windows:
+        for view in window.views():
+            if view.file_name():
+                continue
+            if str(view.buffer_id()) != str(buffer_id):
+                continue
+
+            # Mark as scratch before closing so dirty, unsaved tabs are discarded.
+            view.set_scratch(True)
+            window.focus_view(view)
+            window.run_command("close_file")
+            return {
+                "buffer_id": str(view.buffer_id()),
+                "title": _view_title(view),
+                "window_id": window.id(),
+                "closed": True,
+            }
+
+    raise KeyError(f"Buffer {buffer_id} not found")
+
+
 def _view_title(view: Any) -> str:
     return view.name() or f"Buffer {view.buffer_id()}"
 

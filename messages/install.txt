@@ -1,4 +1,4 @@
-sublime_mcp_server 0.2.0
+sublime_mcp_server 0.2.1
 
 Thanks for installing sublime_mcp_server.
 

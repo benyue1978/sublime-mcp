@@ -1,4 +1,6 @@
-from sublime_mcp_server.bridge_core import list_unsaved_buffers, read_unsaved_buffer
+import pytest
+
+from sublime_mcp_server.bridge_core import close_unsaved_buffer, list_unsaved_buffers, read_unsaved_buffer
 
 
 class FakeSyntax:
@@ -23,6 +25,7 @@ class FakeView:
         self._text = text
         self._is_dirty = is_dirty
         self._syntax = FakeSyntax(syntax_name) if syntax_name else None
+        self.scratch = False
 
     def buffer_id(self) -> int:
         return self._buffer_id
@@ -45,17 +48,30 @@ class FakeView:
     def substr(self, region: object) -> str:
         return self._text
 
+    def set_scratch(self, value: bool) -> None:
+        self.scratch = value
+
 
 class FakeWindow:
     def __init__(self, window_id: int, views: list[FakeView]) -> None:
         self._window_id = window_id
         self._views = views
+        self.focused_view = None
+        self.commands = []
 
     def id(self) -> int:
         return self._window_id
 
     def views(self) -> list[FakeView]:
         return self._views
+
+    def focus_view(self, view: FakeView) -> None:
+        self.focused_view = view
+
+    def run_command(self, name: str) -> None:
+        self.commands.append(name)
+        if name == "close_file" and self.focused_view in self._views:
+            self._views.remove(self.focused_view)
 
 
 def test_lists_only_unsaved_buffers() -> None:
@@ -105,3 +121,26 @@ def test_raises_for_stale_buffer_ids() -> None:
         assert str(exc) == "'Buffer 999 not found'"
     else:
         raise AssertionError("Expected KeyError for missing buffer")
+
+
+def test_force_closes_unsaved_buffer_by_buffer_id() -> None:
+    view = FakeView(101, "Scratch", None, "draft")
+    window = FakeWindow(1, [view])
+
+    result = close_unsaved_buffer([window], "101")
+
+    assert result == {
+        "buffer_id": "101",
+        "title": "Scratch",
+        "window_id": 1,
+        "closed": True,
+    }
+    assert view.scratch is True
+    assert window.focused_view is view
+    assert window.commands == ["close_file"]
+    assert window.views() == []
+
+
+def test_close_raises_for_missing_buffers() -> None:
+    with pytest.raises(KeyError, match="Buffer 999 not found"):
+        close_unsaved_buffer([FakeWindow(1, [])], "999")

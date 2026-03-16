@@ -1,0 +1,5 @@
+sublime_mcp_server 0.2.1
+
+Added in this version:
+- `close_buffer` MCP tool for force-closing unsaved tabs by `buffer_id`
+- updated release packaging for manual `.sublime-package` installs

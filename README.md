@@ -2,9 +2,10 @@
 
 `sublime_mcp_server` is a Sublime Text plugin that exposes MCP tools over local HTTP from inside Sublime's Python runtime.
 
-Today it ships with read-only tools for unsaved buffers:
+Today it ships with MCP tools for unsaved buffers:
 - `list_open_buffers`
 - `read_buffer`
+- `close_buffer`
 
 The architecture is fully in-process:
 - Sublime bridge on `127.0.0.1:6123`
@@ -75,14 +76,14 @@ If you install from a packaged release artifact instead of copying files manuall
 
 There are two common release paths for Sublime Text packages:
 
-- Package Control default channel: publish this repo on GitHub, create a semantic version tag such as `0.2.0`, and submit the repository to Package Control once. After approval, future semver tags are how users receive updates.
+- Package Control default channel: publish this repo on GitHub, create a semantic version tag such as `0.2.1`, and submit the repository to Package Control once. After approval, future semver tags are how users receive updates.
 - Custom distribution: build a `.sublime-package` archive and host your own `packages.json` channel if you do not want to use Package Control's default channel.
 
 This repo now includes release-facing metadata:
 
 - central package name, version, and description in [sublime_mcp_server/__init__.py](/Users/song.yue/git/sublime-mcp/sublime_mcp_server/__init__.py)
 - Package Control install and upgrade messages in [messages.json](/Users/song.yue/git/sublime-mcp/messages.json)
-- release notes for `0.2.0` in [messages/0.2.0.txt](/Users/song.yue/git/sublime-mcp/messages/0.2.0.txt)
+- release notes for `0.2.1` in [messages/0.2.1.txt](/Users/song.yue/git/sublime-mcp/messages/0.2.1.txt)
 
 Suggested release checklist:
 
@@ -96,7 +97,7 @@ python3 scripts/build_release.py
 
 4. Run `pytest` and `python3 -m py_compile sublime_mcp_server_plugin.py sublime_mcp_server/*.py`.
 5. Commit the release changes.
-6. Create and push a semver tag such as `0.2.0`.
+6. Create and push a semver tag such as `0.2.1`.
 7. If this is the first public release, submit the GitHub repository URL to Package Control.
 
 For manual installs, use the generated `dist/sublime_mcp_server.sublime-package` file. The stable filename keeps the package name clean in Sublime, and the builder injects `package-metadata.json` so the description and version are visible in package UIs.
@@ -170,6 +171,18 @@ Input:
 }
 ```
 
+### `close_buffer`
+
+Force-closes an unsaved Sublime buffer and discards its current contents.
+
+Input:
+
+```json
+{
+  "buffer_id": "38"
+}
+```
+
 ## Manual End-To-End Check
 
 1. Open Sublime Text.
@@ -198,6 +211,14 @@ curl -sf \
   -X POST http://127.0.0.1:6124/mcp \
   -H 'Content-Type: application/json' \
   -d '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"read_buffer","arguments":{"buffer_id":"38"}}}' \
+  | python3 -m json.tool
+```
+
+```bash
+curl -sf \
+  -X POST http://127.0.0.1:6124/mcp \
+  -H 'Content-Type: application/json' \
+  -d '{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"close_buffer","arguments":{"buffer_id":"38"}}}' \
   | python3 -m json.tool
 ```
 

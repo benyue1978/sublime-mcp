@@ -72,6 +72,16 @@ class McpJsonRpcServer:
                     "structuredContent": payload,
                 }
 
+            if tool_name == "close_buffer":
+                buffer_id = arguments.get("buffer_id")
+                if not buffer_id:
+                    raise ValueError("buffer_id is required")
+                payload = await self._service.close_buffer(str(buffer_id))
+                return {
+                    "content": [{"type": "text", "text": json.dumps(payload, ensure_ascii=False, indent=2)}],
+                    "structuredContent": payload,
+                }
+
             return {
                 "isError": True,
                 "content": [{"type": "text", "text": "Unknown tool: {name}".format(name=tool_name)}],
@@ -119,6 +129,28 @@ class McpJsonRpcServer:
                     "readOnlyHint": True,
                     "destructiveHint": False,
                     "idempotentHint": True,
+                    "openWorldHint": False,
+                },
+            },
+            {
+                "name": "close_buffer",
+                "title": "Close Sublime Buffer",
+                "description": "Force-close one unsaved Sublime Text buffer and discard its current contents.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "buffer_id": {
+                            "type": "string",
+                            "description": "Session-scoped buffer identifier returned by list_open_buffers.",
+                        }
+                    },
+                    "required": ["buffer_id"],
+                    "additionalProperties": False,
+                },
+                "annotations": {
+                    "readOnlyHint": False,
+                    "destructiveHint": True,
+                    "idempotentHint": False,
                     "openWorldHint": False,
                 },
             },

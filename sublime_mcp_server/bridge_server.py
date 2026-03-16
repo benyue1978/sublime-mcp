@@ -6,7 +6,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Callable, Dict, Iterable, Optional, Type
 from urllib.parse import unquote
 
-from .bridge_core import list_unsaved_buffers, read_unsaved_buffer
+from .bridge_core import close_unsaved_buffer, list_unsaved_buffers, read_unsaved_buffer
 
 
 class SublimeBridgeServer:
@@ -54,6 +54,28 @@ class SublimeBridgeServer:
                     buffer_id = unquote(self.path.split("/", 2)[2])
                     try:
                         payload = read_unsaved_buffer(windows_provider(), buffer_id)
+                    except KeyError as exc:
+                        self._send_json(
+                            404,
+                            {
+                                "error": {
+                                    "code": "buffer_not_found",
+                                    "message": str(exc).strip("'"),
+                                }
+                            },
+                        )
+                        return
+
+                    self._send_json(200, {"buffer": payload})
+                    return
+
+                self._send_json(404, {"error": {"code": "not_found", "message": "Unknown endpoint"}})
+
+            def do_DELETE(self) -> None:  # noqa: N802
+                if self.path.startswith("/buffers/"):
+                    buffer_id = unquote(self.path.split("/", 2)[2])
+                    try:
+                        payload = close_unsaved_buffer(windows_provider(), buffer_id)
                     except KeyError as exc:
                         self._send_json(
                             404,
