@@ -9,16 +9,17 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT))
 
-from sublime_mcp_server import PACKAGE_DESCRIPTION, PACKAGE_NAME, PACKAGE_VERSION  # noqa: E402
+from sublime_mcp_server import PACKAGE_DESCRIPTION, PACKAGE_DISPLAY_NAME, PACKAGE_VERSION  # noqa: E402
 
 
-OUTPUT_NAME = f"{PACKAGE_NAME}.sublime-package"
+OUTPUT_NAME = f"{PACKAGE_DISPLAY_NAME}.sublime-package"
 OUTPUT_PATH = REPO_ROOT / "dist" / OUTPUT_NAME
 
 
 def iter_package_files() -> list[tuple[Path, str]]:
     files: list[tuple[Path, str]] = [
         (REPO_ROOT / ".python-version", ".python-version"),
+        (REPO_ROOT / ".no-sublime-package", ".no-sublime-package"),
         (REPO_ROOT / "messages.json", "messages.json"),
         (REPO_ROOT / "sublime_mcp_server_plugin.py", "sublime_mcp_server_plugin.py"),
     ]
@@ -39,7 +40,7 @@ def iter_package_files() -> list[tuple[Path, str]]:
 
 def package_metadata() -> dict[str, object]:
     return {
-        "name": PACKAGE_NAME,
+        "name": PACKAGE_DISPLAY_NAME,
         "version": PACKAGE_VERSION,
         "description": PACKAGE_DESCRIPTION,
         "platforms": ["*"],

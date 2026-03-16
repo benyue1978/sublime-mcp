@@ -6,7 +6,7 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Callable, Dict, Optional, Type
 
-from . import PACKAGE_DESCRIPTION, PACKAGE_NAME, PACKAGE_VERSION
+from . import MCP_SERVER_NAME, PACKAGE_DESCRIPTION, PACKAGE_VERSION
 
 
 class McpJsonRpcServer:
@@ -32,7 +32,7 @@ class McpJsonRpcServer:
                         }
                     },
                     "serverInfo": {
-                        "name": PACKAGE_NAME,
+                        "name": MCP_SERVER_NAME,
                         "version": PACKAGE_VERSION,
                     },
                     "instructions": PACKAGE_DESCRIPTION,

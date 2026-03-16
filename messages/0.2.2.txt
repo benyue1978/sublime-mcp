@@ -1,0 +1,6 @@
+MCPServer 0.2.2
+
+Changed in this version:
+- package display name is now `MCPServer`
+- Package Control installs are forced to unpack via `.no-sublime-package`
+- README now documents MCP use cases and the recommended MCP URL-based configuration
