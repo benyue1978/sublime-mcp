@@ -91,20 +91,15 @@ Suggested release checklist:
 3. Build a `.sublime-package` artifact from the repo root:
 
 ```bash
-mkdir -p dist
-rm -f dist/sublime_mcp_server-0.2.0.sublime-package
-zip -r dist/sublime_mcp_server-0.2.0.sublime-package \
-  .python-version \
-  messages.json \
-  messages \
-  sublime_mcp_server \
-  sublime_mcp_server_plugin.py
+python3 scripts/build_release.py
 ```
 
 4. Run `pytest` and `python3 -m py_compile sublime_mcp_server_plugin.py sublime_mcp_server/*.py`.
 5. Commit the release changes.
 6. Create and push a semver tag such as `0.2.0`.
 7. If this is the first public release, submit the GitHub repository URL to Package Control.
+
+For manual installs, use the generated `dist/sublime_mcp_server.sublime-package` file. The stable filename keeps the package name clean in Sublime, and the builder injects `package-metadata.json` so the description and version are visible in package UIs.
 
 ## Verify The Plugin Is Running
 
