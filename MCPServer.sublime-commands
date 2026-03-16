@@ -1,0 +1,6 @@
+[
+  {
+    "caption": "MCPServer: Show Status",
+    "command": "sublime_mcp_server_status"
+  }
+]

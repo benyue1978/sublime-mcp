@@ -1,0 +1,6 @@
+MCPServer 0.2.3
+
+Changed in this version:
+- added a command palette entry for the status command
+- added `.gitattributes` exclusions for non-package files
+- package remains unpacked for Package Control installs via `.no-sublime-package`

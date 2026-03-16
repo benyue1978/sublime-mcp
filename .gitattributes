@@ -1,0 +1,8 @@
+.gitignore export-ignore
+.no-sublime-package export-ignore
+docs export-ignore
+python_tests export-ignore
+scripts export-ignore
+pyproject.toml export-ignore
+*.sublime-project export-ignore
+*.sublime-workspace export-ignore

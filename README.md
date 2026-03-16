@@ -44,6 +44,7 @@ On macOS:
 mkdir -p "$HOME/Library/Application Support/Sublime Text/Packages/MCPServer"
 rsync -a --delete sublime_mcp_server "$HOME/Library/Application Support/Sublime Text/Packages/MCPServer/"
 cp sublime_mcp_server_plugin.py "$HOME/Library/Application Support/Sublime Text/Packages/MCPServer/"
+cp MCPServer.sublime-commands "$HOME/Library/Application Support/Sublime Text/Packages/MCPServer/"
 printf '3.8\n' > "$HOME/Library/Application Support/Sublime Text/Packages/MCPServer/.python-version"
 touch "$HOME/Library/Application Support/Sublime Text/Packages/MCPServer/.no-sublime-package"
 python3 - <<'PY'
@@ -72,6 +73,7 @@ The installed package should look like this:
 MCPServer/
   .python-version
   .no-sublime-package
+  MCPServer.sublime-commands
   sublime_mcp_server_plugin.py
   sublime_mcp_server/
     __init__.py
@@ -89,14 +91,14 @@ If you install from a packaged release artifact instead of copying files manuall
 
 There are two common release paths for Sublime Text packages:
 
-- Package Control default channel: publish this repo on GitHub, create a semantic version tag such as `0.2.2`, and submit the repository to Package Control once. After approval, future semver tags are how users receive updates.
+- Package Control default channel: publish this repo on GitHub, create a semantic version tag such as `0.2.3`, and submit the repository to Package Control once. After approval, future semver tags are how users receive updates.
 - Custom distribution: build a `.sublime-package` archive and host your own `packages.json` channel if you do not want to use Package Control's default channel.
 
 This repo now includes release-facing metadata:
 
 - central package display name, MCP server name, version, and description in [sublime_mcp_server/__init__.py](/Users/song.yue/git/sublime-mcp/sublime_mcp_server/__init__.py)
 - Package Control install and upgrade messages in [messages.json](/Users/song.yue/git/sublime-mcp/messages.json)
-- release notes for `0.2.2` in [messages/0.2.2.txt](/Users/song.yue/git/sublime-mcp/messages/0.2.2.txt)
+- release notes for `0.2.3` in [messages/0.2.3.txt](/Users/song.yue/git/sublime-mcp/messages/0.2.3.txt)
 
 Suggested release checklist:
 
@@ -110,7 +112,7 @@ python3 scripts/build_release.py
 
 4. Run `pytest` and `python3 -m py_compile sublime_mcp_server_plugin.py sublime_mcp_server/*.py`.
 5. Commit the release changes.
-6. Create and push a semver tag such as `0.2.2`.
+6. Create and push a semver tag such as `0.2.3`.
 7. If this is the first public release, submit the GitHub repository URL to Package Control.
 
 For manual installs, use the generated `dist/MCPServer.sublime-package` file. The stable filename keeps the package name clean in Sublime, and the builder injects `package-metadata.json` so the description and version are visible in package UIs.
