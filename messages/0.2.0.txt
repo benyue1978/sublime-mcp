@@ -1,0 +1,8 @@
+sublime_mcp_server 0.2.0
+
+Initial public release.
+
+Included in this version:
+- In-process MCP server hosted inside Sublime Text
+- Read-only tools for listing open unsaved buffers and reading one buffer
+- Local bridge and MCP endpoint verification steps in the README

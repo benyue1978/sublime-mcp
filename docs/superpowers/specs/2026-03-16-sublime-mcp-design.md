@@ -1,8 +1,8 @@
-# Sublime Unsaved Buffers MCP Design
+# sublime_mcp_server Design
 
 ## Summary
 
-Build a read-only local MCP that exposes unsaved Sublime Text buffers to AI tools. The system uses a small Sublime plugin as the editor-side adapter and a separate local MCP server as the client-facing interface. The MVP is intentionally narrow: list unsaved open buffers and read one buffer's current live contents.
+Build a local MCP for Sublime Text that can expose editor state to AI tools. The initial toolset is intentionally narrow and read-only: list unsaved open buffers and read one buffer's current live contents.
 
 ## Architecture
 

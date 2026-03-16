@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from sublime_mcp_plugin.mcp_http_server import McpJsonRpcServer
+from sublime_mcp_server.mcp_http_server import McpJsonRpcServer
 
 
 class FakeService:
@@ -52,7 +52,7 @@ async def test_initialize_request_returns_server_capabilities():
         }
     )
 
-    assert response["result"]["serverInfo"]["name"] == "sublime-unsaved-buffers"
+    assert response["result"]["serverInfo"]["name"] == "sublime_mcp_server"
     assert response["result"]["capabilities"]["tools"]["listChanged"] is False
 
 

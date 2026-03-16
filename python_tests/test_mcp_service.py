@@ -2,7 +2,7 @@ import asyncio
 
 import pytest
 
-from sublime_mcp_plugin.mcp_service import (
+from sublime_mcp_server.mcp_service import (
     BridgeBufferNotFoundError,
     BridgeUnavailableError,
     SublimeBridgeHttpClient,

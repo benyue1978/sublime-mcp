@@ -7,18 +7,18 @@ import sublime
 import sublime_plugin
 
 try:
-    from .sublime_mcp_plugin.bridge_server import SublimeBridgeServer
-    from .sublime_mcp_plugin.mcp_http_server import McpJsonRpcServer, SublimeMcpHttpServer
-    from .sublime_mcp_plugin.mcp_service import InProcessSublimeBridgeClient, SublimeMcpService
+    from .sublime_mcp_server.bridge_server import SublimeBridgeServer
+    from .sublime_mcp_server.mcp_http_server import McpJsonRpcServer, SublimeMcpHttpServer
+    from .sublime_mcp_server.mcp_service import InProcessSublimeBridgeClient, SublimeMcpService
 except ImportError:
-    from sublime_mcp_plugin.bridge_server import SublimeBridgeServer
-    from sublime_mcp_plugin.mcp_http_server import McpJsonRpcServer, SublimeMcpHttpServer
-    from sublime_mcp_plugin.mcp_service import InProcessSublimeBridgeClient, SublimeMcpService
+    from sublime_mcp_server.bridge_server import SublimeBridgeServer
+    from sublime_mcp_server.mcp_http_server import McpJsonRpcServer, SublimeMcpHttpServer
+    from sublime_mcp_server.mcp_service import InProcessSublimeBridgeClient, SublimeMcpService
 
 
 _bridge_server = None  # type: Optional[SublimeBridgeServer]
 _mcp_http_server = None  # type: Optional[SublimeMcpHttpServer]
-_log_path = Path("/tmp/sublime_unsaved_buffers_mcp.log")
+_log_path = Path("/tmp/sublime_mcp_server.log")
 
 
 def _log(message: str) -> None:
@@ -44,9 +44,7 @@ def plugin_loaded() -> None:
     if _mcp_http_server is None:
         try:
             service = SublimeMcpService(InProcessSublimeBridgeClient(sublime.windows))
-            _mcp_http_server = SublimeMcpHttpServer(
-                McpJsonRpcServer(service),
-            )
+            _mcp_http_server = SublimeMcpHttpServer(McpJsonRpcServer(service))
             _mcp_http_server.start()
             _log("mcp_http_started")
         except Exception as error:
@@ -65,14 +63,14 @@ def plugin_unloaded() -> None:
         _bridge_server = None
 
 
-class SublimeUnsavedBuffersMcpStatusCommand(sublime_plugin.WindowCommand):
+class SublimeMcpServerStatusCommand(sublime_plugin.WindowCommand):
     def run(self) -> None:
         host = "127.0.0.1"
         bridge_port = 6123
         mcp_port = 6124
         _log("status_command_invoked")
         sublime.status_message(
-            "Sublime bridge on {host}:{bridge_port}, MCP on {host}:{mcp_port}/mcp".format(
+            "Sublime MCP server: bridge on {host}:{bridge_port}, MCP on {host}:{mcp_port}/mcp".format(
                 host=host,
                 bridge_port=bridge_port,
                 mcp_port=mcp_port,

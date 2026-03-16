@@ -1,4 +1,4 @@
-from sublime_mcp_plugin.bridge_core import list_unsaved_buffers, read_unsaved_buffer
+from sublime_mcp_server.bridge_core import list_unsaved_buffers, read_unsaved_buffer
 
 
 class FakeSyntax:

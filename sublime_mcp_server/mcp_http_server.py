@@ -6,6 +6,8 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Callable, Dict, Optional, Type
 
+from . import PACKAGE_DESCRIPTION, PACKAGE_NAME, PACKAGE_VERSION
+
 
 class McpJsonRpcServer:
     def __init__(self, service: Any) -> None:
@@ -30,10 +32,10 @@ class McpJsonRpcServer:
                         }
                     },
                     "serverInfo": {
-                        "name": "sublime-unsaved-buffers",
-                        "version": "0.2.0",
+                        "name": PACKAGE_NAME,
+                        "version": PACKAGE_VERSION,
                     },
-                    "instructions": "Read-only access to unsaved Sublime Text buffers.",
+                    "instructions": PACKAGE_DESCRIPTION,
                 },
             )
 

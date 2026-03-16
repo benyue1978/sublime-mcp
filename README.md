@@ -1,62 +1,65 @@
-# Sublime Unsaved Buffers MCP
+# sublime_mcp_server
 
-Read-only MCP integration for exposing unsaved Sublime Text buffers to local AI tools.
+`sublime_mcp_server` is a Sublime Text plugin that exposes MCP tools over local HTTP from inside Sublime's Python runtime.
+
+Today it ships with read-only tools for unsaved buffers:
+- `list_open_buffers`
+- `read_buffer`
+
+The architecture is fully in-process:
+- Sublime bridge on `127.0.0.1:6123`
+- MCP endpoint on `127.0.0.1:6124/mcp`
+
+No separate Node or TypeScript MCP server is required.
 
 ## Requirements
 
 - Sublime Text 4
-- Python 3.11+ only if you want to run the repo tests locally
-
-## What It Does
-
-- Lists open unsaved Sublime buffers with lightweight metadata
-- Reads the current live text for one unsaved buffer
-- Runs a local Sublime bridge on `http://127.0.0.1:6123`
-- Runs a local MCP HTTP endpoint on `http://127.0.0.1:6124/mcp`
-- Keeps everything inside the Sublime plugin runtime
-- Leaves editing and saving out of scope for the MVP
-
-## Runtime Model
-
-There is no Node.js process and no external Python MCP server process.
-
-The Sublime package starts two listeners from Sublime's embedded Python runtime:
-
-- `127.0.0.1:6123` for the internal bridge/debug endpoint
-- `127.0.0.1:6124/mcp` for the MCP endpoint
+- Python 3.8 compatibility for the plugin package
+- Python 3.11+ if you want to run the repo tests locally
+- A local MCP client that can talk to a streamable HTTP MCP endpoint
 
 ## Project Layout
 
-- `sublime_mcp_plugin/`: bridge logic and in-process MCP HTTP server
-- `sublime_unsaved_buffers_mcp_plugin.py`: Sublime Text plugin entrypoint
-- `python_tests/`: Python tests
+- `sublime_mcp_server/`: bridge logic and in-process MCP HTTP server
+- `sublime_mcp_server_plugin.py`: Sublime Text plugin entrypoint
+- `messages.json` and `messages/*.txt`: Package Control install and upgrade messages
+- `python_tests/`: pytest coverage for bridge and MCP behavior
 
-## Install The Plugin
+## Install The Sublime Plugin
 
-Create a Sublime package directory named `SublimeUnsavedBuffersMcp` under your local `Packages` folder.
+Create a Sublime package directory named `SublimeMcpServer` under your local `Packages` folder.
 
 On macOS:
 
 ```bash
-mkdir -p "$HOME/Library/Application Support/Sublime Text/Packages/SublimeUnsavedBuffersMcp"
-rsync -a --delete sublime_mcp_plugin "$HOME/Library/Application Support/Sublime Text/Packages/SublimeUnsavedBuffersMcp/"
-cp sublime_unsaved_buffers_mcp_plugin.py "$HOME/Library/Application Support/Sublime Text/Packages/SublimeUnsavedBuffersMcp/"
-printf '3.8\n' > "$HOME/Library/Application Support/Sublime Text/Packages/SublimeUnsavedBuffersMcp/.python-version"
+mkdir -p "$HOME/Library/Application Support/Sublime Text/Packages/SublimeMcpServer"
+rsync -a --delete sublime_mcp_server "$HOME/Library/Application Support/Sublime Text/Packages/SublimeMcpServer/"
+cp sublime_mcp_server_plugin.py "$HOME/Library/Application Support/Sublime Text/Packages/SublimeMcpServer/"
+printf '3.8\n' > "$HOME/Library/Application Support/Sublime Text/Packages/SublimeMcpServer/.python-version"
 python3 - <<'PY'
 from pathlib import Path
-p = Path.home() / "Library/Application Support/Sublime Text/Packages/SublimeUnsavedBuffersMcp/sublime_unsaved_buffers_mcp.py"
-if p.exists():
-    p.unlink()
+
+package_dir = Path.home() / "Library/Application Support/Sublime Text/Packages/SublimeMcpServer"
+for stale in [
+    "sublime_mcp_plugin.py",
+    "sublime_mcp_plugin_plugin.py",
+    "sublime_unsaved_buffers_mcp.py",
+    "sublime_unsaved_buffers_mcp_plugin.py",
+]:
+    candidate = package_dir / stale
+    if candidate.exists():
+        candidate.unlink()
 PY
 ```
 
 The installed package should look like this:
 
 ```text
-SublimeUnsavedBuffersMcp/
+SublimeMcpServer/
   .python-version
-  sublime_unsaved_buffers_mcp_plugin.py
-  sublime_mcp_plugin/
+  sublime_mcp_server_plugin.py
+  sublime_mcp_server/
     __init__.py
     bridge_core.py
     bridge_server.py
@@ -64,121 +67,155 @@ SublimeUnsavedBuffersMcp/
     mcp_service.py
 ```
 
-The `.python-version` file is required so Sublime loads the package with Python 3.8 instead of the legacy 3.3 runtime.
+Restart Sublime Text after copying the files.
 
-## Start And Verify
+If you install from a packaged release artifact instead of copying files manually, the repository's tracked [.python-version](/Users/song.yue/git/sublime-mcp/.python-version) file is included in the package root.
 
-After copying the files:
+## Package And Release
 
-1. Restart Sublime Text.
-2. Open one or more unsaved tabs in Sublime.
-3. Verify the bridge responds:
+There are two common release paths for Sublime Text packages:
+
+- Package Control default channel: publish this repo on GitHub, create a semantic version tag such as `0.2.0`, and submit the repository to Package Control once. After approval, future semver tags are how users receive updates.
+- Custom distribution: build a `.sublime-package` archive and host your own `packages.json` channel if you do not want to use Package Control's default channel.
+
+This repo now includes release-facing metadata:
+
+- central package name, version, and description in [sublime_mcp_server/__init__.py](/Users/song.yue/git/sublime-mcp/sublime_mcp_server/__init__.py)
+- Package Control install and upgrade messages in [messages.json](/Users/song.yue/git/sublime-mcp/messages.json)
+- release notes for `0.2.0` in [messages/0.2.0.txt](/Users/song.yue/git/sublime-mcp/messages/0.2.0.txt)
+
+Suggested release checklist:
+
+1. Update the version in [pyproject.toml](/Users/song.yue/git/sublime-mcp/pyproject.toml) and [sublime_mcp_server/__init__.py](/Users/song.yue/git/sublime-mcp/sublime_mcp_server/__init__.py).
+2. Add a matching upgrade note under `messages/`.
+3. Build a `.sublime-package` artifact from the repo root:
 
 ```bash
-curl http://127.0.0.1:6123/buffers
+mkdir -p dist
+rm -f dist/sublime_mcp_server-0.2.0.sublime-package
+zip -r dist/sublime_mcp_server-0.2.0.sublime-package \
+  .python-version \
+  messages.json \
+  messages \
+  sublime_mcp_server \
+  sublime_mcp_server_plugin.py
 ```
 
-4. Verify the MCP endpoint responds:
+4. Run `pytest` and `python3 -m py_compile sublime_mcp_server_plugin.py sublime_mcp_server/*.py`.
+5. Commit the release changes.
+6. Create and push a semver tag such as `0.2.0`.
+7. If this is the first public release, submit the GitHub repository URL to Package Control.
+
+## Verify The Plugin Is Running
+
+Once Sublime restarts, the plugin should start two localhost services:
+
+- `GET http://127.0.0.1:6123/buffers`
+- `POST http://127.0.0.1:6124/mcp`
+
+Check the bridge:
 
 ```bash
-curl -X POST http://127.0.0.1:6124/mcp \
+curl -sf http://127.0.0.1:6123/buffers | python3 -m json.tool
+```
+
+Check the MCP endpoint:
+
+```bash
+curl -sf \
+  -X POST http://127.0.0.1:6124/mcp \
   -H 'Content-Type: application/json' \
-  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}'
+  -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"probe","version":"1.0.0"}}}' \
+  | python3 -m json.tool
 ```
 
-## Configure An MCP Client
+You should see `serverInfo.name` set to `sublime_mcp_server`.
 
-Point your MCP client at the local HTTP endpoint.
+## MCP Client Setup
 
-Example shape:
+This project serves MCP over HTTP from inside Sublime, so your MCP client only needs to connect to the plugin's endpoint.
+
+Example client configuration:
 
 ```json
 {
   "mcpServers": {
-    "sublime": {
-      "transport": "streamable-http",
-      "url": "http://127.0.0.1:6124/mcp"
+    "sublime_mcp_server": {
+      "transport": {
+        "type": "streamable-http",
+        "url": "http://127.0.0.1:6124/mcp"
+      }
     }
   }
 }
 ```
 
-If your MCP client expects a different HTTP config shape, use the same endpoint URL in that client's native format.
-
-After configuring the client:
-
-1. Make sure Sublime Text is open.
-2. Make sure `curl http://127.0.0.1:6123/buffers` works.
-3. Make sure `POST http://127.0.0.1:6124/mcp` returns a JSON-RPC response.
-4. Start or reload the MCP client.
-5. Confirm the tools `list_open_buffers` and `read_buffer` are available.
-
-## End-To-End Check
-
-Once Sublime is open and the package is installed:
-
-1. Create a new unsaved tab in Sublime and type some text.
-2. Verify the bridge sees it:
-
-```bash
-curl http://127.0.0.1:6123/buffers
-```
-
-3. Call `list_open_buffers` from the MCP client.
-4. Pick a `buffer_id` from the result.
-5. Call `read_buffer` with that `buffer_id`.
-6. Confirm the returned `text` matches the live unsaved tab contents.
-
-## MCP Tools
+## Available Tools
 
 ### `list_open_buffers`
 
-Returns unsaved open Sublime buffers:
+Lists unsaved open Sublime buffers. Each buffer descriptor includes:
 
-```json
-{
-  "buffers": [
-    {
-      "buffer_id": "101",
-      "title": "Scratch",
-      "window_id": 1,
-      "is_dirty": true,
-      "syntax": "Markdown",
-      "preview": "draft line 1"
-    }
-  ]
-}
-```
+- `buffer_id`
+- `title`
+- `window_id`
+- `is_dirty`
+- `syntax`
+- `preview`
 
 ### `read_buffer`
+
+Reads the current live text and metadata for one unsaved Sublime buffer.
 
 Input:
 
 ```json
 {
-  "buffer_id": "101"
+  "buffer_id": "38"
 }
 ```
 
-Output:
+## Manual End-To-End Check
 
-```json
-{
-  "buffer": {
-    "buffer_id": "101",
-    "title": "Scratch",
-    "window_id": 1,
-    "is_dirty": true,
-    "syntax": "Markdown",
-    "text": "draft line 1\ndraft line 2"
-  }
-}
-```
-
-## Test
+1. Open Sublime Text.
+2. Create one or more new unsaved tabs.
+3. Add some test text.
+4. Verify the buffer list:
 
 ```bash
-python3 -m pip install -e . pytest
+curl -sf http://127.0.0.1:6123/buffers | python3 -m json.tool
+```
+
+5. Use an MCP client or direct JSON-RPC request to list tools and read a buffer.
+
+Direct JSON-RPC example:
+
+```bash
+curl -sf \
+  -X POST http://127.0.0.1:6124/mcp \
+  -H 'Content-Type: application/json' \
+  -d '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}' \
+  | python3 -m json.tool
+```
+
+```bash
+curl -sf \
+  -X POST http://127.0.0.1:6124/mcp \
+  -H 'Content-Type: application/json' \
+  -d '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"read_buffer","arguments":{"buffer_id":"38"}}}' \
+  | python3 -m json.tool
+```
+
+## Development
+
+Run tests:
+
+```bash
 pytest
-python3 -m py_compile sublime_unsaved_buffers_mcp_plugin.py sublime_mcp_plugin/*.py
+```
+
+Check syntax:
+
+```bash
+python3 -m py_compile sublime_mcp_server_plugin.py sublime_mcp_server/*.py
 ```

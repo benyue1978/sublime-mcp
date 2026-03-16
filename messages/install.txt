@@ -1,0 +1,7 @@
+sublime_mcp_server 0.2.0
+
+Thanks for installing sublime_mcp_server.
+
+This package starts a local bridge on 127.0.0.1:6123 and an MCP endpoint on 127.0.0.1:6124/mcp from inside Sublime Text.
+
+Open the README for setup, verification, and MCP client configuration.
