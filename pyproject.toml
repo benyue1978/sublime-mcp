@@ -1,3 +1,12 @@
+[project]
+name = "sublime-unsaved-buffers-mcp"
+version = "0.2.0"
+description = "Sublime Text plugin and in-process MCP server for unsaved buffers"
+requires-python = ">=3.11"
+dependencies = [
+  "httpx>=0.28.1",
+]
+
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["python_tests"]

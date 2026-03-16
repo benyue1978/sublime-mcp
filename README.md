@@ -1,36 +1,37 @@
 # Sublime Unsaved Buffers MCP
 
-Read-only MCP server and Sublime Text plugin for exposing unsaved Sublime buffers to local AI tools.
+Read-only MCP integration for exposing unsaved Sublime Text buffers to local AI tools.
 
 ## Requirements
 
-- Node.js 20+
-- Python 3.8+ for local test tooling
 - Sublime Text 4
+- Python 3.11+ only if you want to run the repo tests locally
 
 ## What It Does
 
 - Lists open unsaved Sublime buffers with lightweight metadata
 - Reads the current live text for one unsaved buffer
-- Keeps the editor bridge local-only on `127.0.0.1`
+- Runs a local Sublime bridge on `http://127.0.0.1:6123`
+- Runs a local MCP HTTP endpoint on `http://127.0.0.1:6124/mcp`
+- Keeps everything inside the Sublime plugin runtime
 - Leaves editing and saving out of scope for the MVP
+
+## Runtime Model
+
+There is no Node.js process and no external Python MCP server process.
+
+The Sublime package starts two listeners from Sublime's embedded Python runtime:
+
+- `127.0.0.1:6123` for the internal bridge/debug endpoint
+- `127.0.0.1:6124/mcp` for the MCP endpoint
 
 ## Project Layout
 
-- `src/`: TypeScript MCP server
-- `sublime_mcp_plugin/`: pure Python bridge logic and local HTTP bridge server
+- `sublime_mcp_plugin/`: bridge logic and in-process MCP HTTP server
 - `sublime_unsaved_buffers_mcp_plugin.py`: Sublime Text plugin entrypoint
-- `tests/`: TypeScript tests
 - `python_tests/`: Python tests
 
-## Install Dependencies
-
-```bash
-npm install
-python3 -m pip install pytest
-```
-
-## Package And Install The Sublime Plugin
+## Install The Plugin
 
 Create a Sublime package directory named `SublimeUnsavedBuffersMcp` under your local `Packages` folder.
 
@@ -38,9 +39,15 @@ On macOS:
 
 ```bash
 mkdir -p "$HOME/Library/Application Support/Sublime Text/Packages/SublimeUnsavedBuffersMcp"
-rsync -a sublime_mcp_plugin "$HOME/Library/Application Support/Sublime Text/Packages/SublimeUnsavedBuffersMcp/"
+rsync -a --delete sublime_mcp_plugin "$HOME/Library/Application Support/Sublime Text/Packages/SublimeUnsavedBuffersMcp/"
 cp sublime_unsaved_buffers_mcp_plugin.py "$HOME/Library/Application Support/Sublime Text/Packages/SublimeUnsavedBuffersMcp/"
 printf '3.8\n' > "$HOME/Library/Application Support/Sublime Text/Packages/SublimeUnsavedBuffersMcp/.python-version"
+python3 - <<'PY'
+from pathlib import Path
+p = Path.home() / "Library/Application Support/Sublime Text/Packages/SublimeUnsavedBuffersMcp/sublime_unsaved_buffers_mcp.py"
+if p.exists():
+    p.unlink()
+PY
 ```
 
 The installed package should look like this:
@@ -53,109 +60,74 @@ SublimeUnsavedBuffersMcp/
     __init__.py
     bridge_core.py
     bridge_server.py
+    mcp_http_server.py
+    mcp_service.py
 ```
 
 The `.python-version` file is required so Sublime loads the package with Python 3.8 instead of the legacy 3.3 runtime.
 
+## Start And Verify
+
 After copying the files:
 
 1. Restart Sublime Text.
-2. The plugin will start a local bridge on `http://127.0.0.1:6123`.
-3. Open one or more unsaved tabs in Sublime.
-4. Verify the bridge responds:
+2. Open one or more unsaved tabs in Sublime.
+3. Verify the bridge responds:
 
 ```bash
 curl http://127.0.0.1:6123/buffers
 ```
 
-If the plugin is installed and loaded correctly, you should get JSON back with a `buffers` array.
-
-## Start The MCP Server
-
-This MCP server uses stdio transport, which is what most local MCP clients expect.
-
-Development mode:
+4. Verify the MCP endpoint responds:
 
 ```bash
-npm run dev
+curl -X POST http://127.0.0.1:6124/mcp \
+  -H 'Content-Type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}'
 ```
-
-Built mode:
-
-```bash
-npm run build
-node dist/index.js
-```
-
-Optional environment variable:
-
-```bash
-SUBLIME_BRIDGE_URL=http://127.0.0.1:6123
-```
-
-The server assumes the Sublime bridge is already running locally.
 
 ## Configure An MCP Client
 
-Add this project as a local stdio MCP server in your client config.
+Point your MCP client at the local HTTP endpoint.
 
-Example using the source version:
-
-```json
-{
-  "mcpServers": {
-    "sublime": {
-      "command": "npm",
-      "args": ["run", "dev"],
-      "cwd": "/Users/song.yue/git/sublime-mcp"
-    }
-  }
-}
-```
-
-Example using the built version:
+Example shape:
 
 ```json
 {
   "mcpServers": {
     "sublime": {
-      "command": "node",
-      "args": ["dist/index.js"],
-      "cwd": "/Users/song.yue/git/sublime-mcp",
-      "env": {
-        "SUBLIME_BRIDGE_URL": "http://127.0.0.1:6123"
-      }
+      "transport": "streamable-http",
+      "url": "http://127.0.0.1:6124/mcp"
     }
   }
 }
 ```
+
+If your MCP client expects a different HTTP config shape, use the same endpoint URL in that client's native format.
 
 After configuring the client:
 
 1. Make sure Sublime Text is open.
 2. Make sure `curl http://127.0.0.1:6123/buffers` works.
-3. Start or reload the MCP client.
-4. Confirm the tools `list_open_buffers` and `read_buffer` are available.
+3. Make sure `POST http://127.0.0.1:6124/mcp` returns a JSON-RPC response.
+4. Start or reload the MCP client.
+5. Confirm the tools `list_open_buffers` and `read_buffer` are available.
 
 ## End-To-End Check
 
-Once both pieces are running:
+Once Sublime is open and the package is installed:
 
 1. Create a new unsaved tab in Sublime and type some text.
-2. Call `list_open_buffers` from your MCP client.
-3. Pick a `buffer_id` from the result.
-4. Call `read_buffer` with that `buffer_id`.
-5. Confirm the returned `text` matches the live unsaved tab contents.
+2. Verify the bridge sees it:
 
-## Manual Install Notes
+```bash
+curl http://127.0.0.1:6123/buffers
+```
 
-If you prefer to install the plugin manually through Sublime's `Packages` folder, the only required files are:
-
-- `sublime_unsaved_buffers_mcp_plugin.py`
-- `sublime_mcp_plugin/`
-- `.python-version` containing `3.8`
-
-You do not need to copy the TypeScript server files into Sublime.
+3. Call `list_open_buffers` from the MCP client.
+4. Pick a `buffer_id` from the result.
+5. Call `read_buffer` with that `buffer_id`.
+6. Confirm the returned `text` matches the live unsaved tab contents.
 
 ## MCP Tools
 
@@ -206,6 +178,7 @@ Output:
 ## Test
 
 ```bash
-npm test
-npm run build
+python3 -m pip install -e . pytest
+pytest
+python3 -m py_compile sublime_unsaved_buffers_mcp_plugin.py sublime_mcp_plugin/*.py
 ```
