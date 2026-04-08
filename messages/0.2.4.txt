@@ -1,0 +1,5 @@
+MCPServer 0.2.4
+
+Changed in this version:
+- added a top-level MIT LICENSE file for Package Control distribution
+- no runtime behavior changes from 0.2.3
