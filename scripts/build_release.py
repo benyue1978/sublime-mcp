@@ -21,6 +21,7 @@ def iter_package_files() -> list[tuple[Path, str]]:
         (REPO_ROOT / ".python-version", ".python-version"),
         (REPO_ROOT / "LICENSE", "LICENSE"),
         (REPO_ROOT / "MCPServer.sublime-commands", "MCPServer.sublime-commands"),
+        (REPO_ROOT / "MCPServer.sublime-settings", "MCPServer.sublime-settings"),
         (REPO_ROOT / "messages.json", "messages.json"),
         (REPO_ROOT / "sublime_mcp_server_plugin.py", "sublime_mcp_server_plugin.py"),
     ]
@@ -45,7 +46,7 @@ def package_metadata() -> dict[str, object]:
         "version": PACKAGE_VERSION,
         "description": PACKAGE_DESCRIPTION,
         "platforms": ["*"],
-        "sublime_text": ">=4000",
+        "sublime_text": ">=4171",
         "url": "https://github.com/benyue1978/sublime-mcp",
     }
 

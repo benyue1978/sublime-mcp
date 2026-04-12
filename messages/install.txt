@@ -1,4 +1,4 @@
-MCPServer 0.2.5
+MCPServer 0.2.6
 
 Thanks for installing MCPServer.
 

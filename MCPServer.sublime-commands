@@ -1,5 +1,13 @@
 [
   {
+    "caption": "Preferences: MCPServer Settings",
+    "command": "edit_settings",
+    "args": {
+      "base_file": "${packages}/MCPServer/MCPServer.sublime-settings",
+      "default": "{\n\t$0\n}\n"
+    }
+  },
+  {
     "caption": "MCPServer: Show Status",
     "command": "sublime_mcp_server_status"
   }

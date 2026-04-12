@@ -1,0 +1,6 @@
+MCPServer 0.2.6
+
+Changed in this version:
+- added configurable bridge and MCP host/port settings
+- added a command palette entry to open MCPServer settings
+- now requires Sublime Text build 4171 or newer

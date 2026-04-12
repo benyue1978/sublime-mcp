@@ -14,7 +14,7 @@ Today it ships with MCP tools for unsaved buffers:
 - Clean up working tabs by closing consumed scratch buffers via `close_buffer`.
 - Build lightweight editor automations without saving throwaway notes to disk.
 
-The architecture is fully in-process:
+The architecture is fully in-process. By default it starts:
 - Sublime bridge on `127.0.0.1:6123`
 - MCP endpoint on `127.0.0.1:6124/mcp`
 
@@ -22,7 +22,7 @@ No separate Node or TypeScript MCP server is required.
 
 ## Requirements
 
-- Sublime Text 4
+- Sublime Text 4 build `4171` or newer
 - Python 3.8 compatibility for the plugin package
 - Python 3.11+ if you want to run the repo tests locally
 - A local MCP client that can talk to a streamable HTTP MCP endpoint
@@ -57,6 +57,39 @@ Restart Sublime Text after copying the files.
 The packaged release includes the repository's tracked [.python-version](/Users/song.yue/git/sublime-mcp/.python-version) file at the package root so Sublime can select the correct Python runtime when loading the archive.
 
 For local development, you can still use an unpacked checkout under `Packages/MCPServer`, but that is now a development-only workflow instead of the recommended installation method.
+
+## Port Configuration
+
+The package reads its host and port configuration from [MCPServer.sublime-settings](/Users/song.yue/git/sublime-mcp/MCPServer.sublime-settings).
+
+Default values:
+
+```json
+{
+  "bridge_host": "127.0.0.1",
+  "bridge_port": 6123,
+  "mcp_host": "127.0.0.1",
+  "mcp_port": 6124
+}
+```
+
+To override them in Sublime Text:
+
+1. Open the command palette.
+2. Run `Preferences: MCPServer Settings`.
+3. Put your overrides in the right-hand user settings pane.
+4. Restart Sublime Text.
+
+Example:
+
+```json
+{
+  "bridge_port": 7001,
+  "mcp_port": 7002
+}
+```
+
+The bridge and MCP ports must be different when using the same host.
 
 ## Package And Release
 
@@ -112,6 +145,8 @@ curl -sf \
 ```
 
 You should see `serverInfo.name` set to `sublime_mcp_server`.
+
+If you changed the ports in settings, use those values instead of `6123` and `6124`.
 
 ## MCP Client Setup
 

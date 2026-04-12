@@ -1,0 +1,7 @@
+{
+  // Restart Sublime Text after changing these values.
+  "bridge_host": "127.0.0.1",
+  "bridge_port": 6123,
+  "mcp_host": "127.0.0.1",
+  "mcp_port": 6124
+}
