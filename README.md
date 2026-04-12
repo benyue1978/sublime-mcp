@@ -36,69 +36,40 @@ No separate Node or TypeScript MCP server is required.
 
 ## Install The Sublime Plugin
 
-Create a Sublime package directory named `MCPServer` under your local `Packages` folder.
+For normal usage, install the packaged artifact into Sublime's `Installed Packages` folder.
 
 On macOS:
 
 ```bash
-mkdir -p "$HOME/Library/Application Support/Sublime Text/Packages/MCPServer"
-rsync -a --delete sublime_mcp_server "$HOME/Library/Application Support/Sublime Text/Packages/MCPServer/"
-cp sublime_mcp_server_plugin.py "$HOME/Library/Application Support/Sublime Text/Packages/MCPServer/"
-cp MCPServer.sublime-commands "$HOME/Library/Application Support/Sublime Text/Packages/MCPServer/"
-printf '3.8\n' > "$HOME/Library/Application Support/Sublime Text/Packages/MCPServer/.python-version"
-touch "$HOME/Library/Application Support/Sublime Text/Packages/MCPServer/.no-sublime-package"
-python3 - <<'PY'
-from pathlib import Path
-
-package_dir = Path.home() / "Library/Application Support/Sublime Text/Packages/MCPServer"
-for stale in [
-    "sublime_mcp_plugin.py",
-    "sublime_mcp_plugin_plugin.py",
-    "sublime_unsaved_buffers_mcp.py",
-    "sublime_unsaved_buffers_mcp_plugin.py",
-]:
-    candidate = package_dir / stale
-    if candidate.exists():
-        candidate.unlink()
-for stale_dir in ["SublimeMcpServer"]:
-    old_dir = package_dir.parent / stale_dir
-    if old_dir.exists():
-        print(f"Consider removing stale package dir: {old_dir}")
-PY
+mkdir -p "$HOME/Library/Application Support/Sublime Text/Installed Packages"
+cp dist/MCPServer.sublime-package \
+  "$HOME/Library/Application Support/Sublime Text/Installed Packages/MCPServer.sublime-package"
 ```
 
-The installed package should look like this:
+If you previously installed an unpacked development copy, remove it first so Sublime does not load the package twice:
 
-```text
-MCPServer/
-  .python-version
-  .no-sublime-package
-  MCPServer.sublime-commands
-  sublime_mcp_server_plugin.py
-  sublime_mcp_server/
-    __init__.py
-    bridge_core.py
-    bridge_server.py
-    mcp_http_server.py
-    mcp_service.py
+```bash
+rm -rf "$HOME/Library/Application Support/Sublime Text/Packages/MCPServer"
 ```
 
 Restart Sublime Text after copying the files.
 
-If you install from a packaged release artifact instead of copying files manually, the repository's tracked [.python-version](/Users/song.yue/git/sublime-mcp/.python-version) and [.no-sublime-package](/Users/song.yue/git/sublime-mcp/.no-sublime-package) files are included in the package root.
+The packaged release includes the repository's tracked [.python-version](/Users/song.yue/git/sublime-mcp/.python-version) file at the package root so Sublime can select the correct Python runtime when loading the archive.
+
+For local development, you can still use an unpacked checkout under `Packages/MCPServer`, but that is now a development-only workflow instead of the recommended installation method.
 
 ## Package And Release
 
 There are two common release paths for Sublime Text packages:
 
-- Package Control default channel: publish this repo on GitHub, create a semantic version tag such as `0.2.4`, and submit the repository to Package Control once. After approval, future semver tags are how users receive updates.
+- Package Control default channel: publish this repo on GitHub, create a semantic version tag such as `0.2.5`, and submit the repository to Package Control once. After approval, future semver tags are how users receive updates.
 - Custom distribution: build a `.sublime-package` archive and host your own `packages.json` channel if you do not want to use Package Control's default channel.
 
 This repo now includes release-facing metadata:
 
 - central package display name, MCP server name, version, and description in [sublime_mcp_server/__init__.py](/Users/song.yue/git/sublime-mcp/sublime_mcp_server/__init__.py)
 - Package Control install and upgrade messages in [messages.json](/Users/song.yue/git/sublime-mcp/messages.json)
-- release notes for `0.2.4` in [messages/0.2.4.txt](/Users/song.yue/git/sublime-mcp/messages/0.2.4.txt)
+- release notes for `0.2.5` in [messages/0.2.5.txt](/Users/song.yue/git/sublime-mcp/messages/0.2.5.txt)
 
 Suggested release checklist:
 
@@ -112,7 +83,7 @@ python3 scripts/build_release.py
 
 4. Run `pytest` and `python3 -m py_compile sublime_mcp_server_plugin.py sublime_mcp_server/*.py`.
 5. Commit the release changes.
-6. Create and push a semver tag such as `0.2.4`.
+6. Create and push a semver tag such as `0.2.5`.
 7. If this is the first public release, submit the GitHub repository URL to Package Control.
 
 For manual installs, use the generated `dist/MCPServer.sublime-package` file. The stable filename keeps the package name clean in Sublime, and the builder injects `package-metadata.json` so the description and version are visible in package UIs.

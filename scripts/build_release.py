@@ -19,7 +19,6 @@ OUTPUT_PATH = REPO_ROOT / "dist" / OUTPUT_NAME
 def iter_package_files() -> list[tuple[Path, str]]:
     files: list[tuple[Path, str]] = [
         (REPO_ROOT / ".python-version", ".python-version"),
-        (REPO_ROOT / ".no-sublime-package", ".no-sublime-package"),
         (REPO_ROOT / "LICENSE", "LICENSE"),
         (REPO_ROOT / "MCPServer.sublime-commands", "MCPServer.sublime-commands"),
         (REPO_ROOT / "messages.json", "messages.json"),

@@ -1,0 +1,5 @@
+MCPServer 0.2.5
+
+Changed in this version:
+- removed `.no-sublime-package` so Package Control can install the package in normal packed format
+- documented packed installation as the primary install path
