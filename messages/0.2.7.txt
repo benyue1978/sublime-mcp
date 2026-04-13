@@ -1,0 +1,4 @@
+MCPServer 0.2.7
+
+Changed in this version:
+- added a Preferences -> Package Settings -> MCPServer -> Settings menu entry
